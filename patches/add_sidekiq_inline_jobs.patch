@@ -1,0 +1,20 @@
+diff --git a/config/initializers/sidekiq_inline_jobs.rb b/config/initializers/sidekiq_inline_jobs.rb
+new file mode 100644
+index 000000000..d7b1c7450
+--- /dev/null
++++ b/config/initializers/sidekiq_inline_jobs.rb
+@@ -0,0 +1,14 @@
++# frozen_string_literal: true
++
++# Run Sidekiq jobs synchronously in the enqueuing process, so that API responses
++# reflect their side effects (timelines, notifications, counters...) immediately.
++# Intended for API testing environments only.
++require 'sidekiq/testing'
++
++Sidekiq::Testing.inline!
++Sidekiq::Testing.server_middleware do |chain|
++  chain.add Mastodon::SidekiqMiddleware
++end
++
++# Locks are released by the server middleware, which inline jobs never go through
++SidekiqUniqueJobs.config.enabled = false
