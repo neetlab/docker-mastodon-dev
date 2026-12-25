@@ -1,0 +1,26 @@
+diff --git a/app/workers/poll_expiration_notify_worker.rb b/app/workers/poll_expiration_notify_worker.rb
+index 3706ecd42..21cb7e678 100644
+--- a/app/workers/poll_expiration_notify_worker.rb
++++ b/app/workers/poll_expiration_notify_worker.rb
+@@ -10,7 +10,9 @@ class PollExpirationNotifyWorker
+ 
+     return if missing_expiration?
+ 
+-    requeue! && return if not_due_yet?
++    # Jobs scheduled with `perform_at` run immediately when Sidekiq jobs are inlined,
++    # so requeueing here would recurse until the stack overflows
++    return if not_due_yet?
+ 
+     notify_remote_voters_and_owner! if @poll.local?
+     notify_local_voters!
+@@ -33,10 +35,6 @@ class PollExpirationNotifyWorker
+     @poll.expires_at.present? && !@poll.expired?
+   end
+ 
+-  def requeue!
+-    PollExpirationNotifyWorker.perform_at(@poll.expires_at + 5.minutes, @poll.id)
+-  end
+-
+   def notify_remote_voters_and_owner!
+     ActivityPub::DistributePollUpdateWorker.perform_async(@poll.status.id)
+     LocalNotificationWorker.perform_async(@poll.account_id, @poll.id, 'Poll', 'poll')

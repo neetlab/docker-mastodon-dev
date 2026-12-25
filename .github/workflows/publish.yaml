@@ -26,8 +26,9 @@ jobs:
       - name: Apply patches
         working-directory: mastodon
         run: |
-          git apply ../patches/add_password_grant_flow.patch
-          git apply ../patches/remove_require_client_credentials.patch
+          for patch in $(ls ../patches); do
+            git apply "../patches/$patch"
+          done
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v2
